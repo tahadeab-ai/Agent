@@ -2,11 +2,10 @@
 
 <div align="center">
 
-[![Deployed on Vercel](https://img.shields.io/badge/Vercel-Deployed-black?style=flat-square&logo=vercel)](https://vercel.com)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-Bot-0088cc?style=flat-square&logo=telegram)](https://core.telegram.org/bots)
+[![Next.js](https://img.shields.io/badge/Next.js-20252B?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/docs/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169A1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/docs/)
+[![Telegram Bot API integration](https://img.shields.io/badge/Telegram-Bot%20API-146C91?style=flat-square&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 
 **A production-ready, autonomous AI agent with long-term memory, dynamic tool execution, and multi-channel interface**
 
