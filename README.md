@@ -7,7 +7,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169A1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/docs/)
 [![Telegram Bot API integration](https://img.shields.io/badge/Telegram-Bot%20API-146C91?style=flat-square&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
 
-**A production-ready, autonomous AI agent with long-term memory, dynamic tool execution, and multi-channel interface**
+**An experimental reference implementation of an autonomous AI agent with long-term memory, dynamic tool execution, and multi-channel interface**
 
 [Features](#-features) • [Architecture](#️-architecture) • [Quick Start](#-quick-start) • [Deployment](#-deployment) • [Documentation](#-admin--control-pages)
 
@@ -31,7 +31,7 @@
 
 ## 🎯 Overview
 
-Antigravity is a production-ready, general-purpose autonomous AI agent built on Next.js App Router. It combines the power of the Vercel AI SDK with Composio external tool integrations, Supermemory long-term memory, Telegram bot interface, and Vercel Cron scheduled automation to create a truly intelligent assistant that learns, remembers, and acts on your behalf.
+Antigravity is an experimental reference implementation of a general-purpose autonomous AI agent built on Next.js App Router. It combines the power of the Vercel AI SDK with Composio external tool integrations, Supermemory long-term memory, Telegram bot interface, and Vercel Cron scheduled automation to create a truly intelligent assistant that learns, remembers, and acts on your behalf.
 
 ---
 
