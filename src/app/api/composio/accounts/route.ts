@@ -5,6 +5,7 @@ import { composio } from '@/lib/ai/tools';
 export async function GET() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = session.user.id;
     const userType = session.user.type;
 

@@ -5,6 +5,7 @@ import { getCronJobs, deleteCronJob } from '@/lib/db/queries';
 export async function GET() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const jobs = await getCronJobs(session.user.id);
     return NextResponse.json({ jobs });
   } catch (error: any) {
@@ -18,6 +19,7 @@ export async function GET() {
 export async function DELETE(req: NextRequest) {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { searchParams } = new URL(req.url);
     const jobId = searchParams.get('id');
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { getDueCronJobs } from '@/lib/db/queries';
 import { executeCronJob } from '@/lib/cron/runner';
 
@@ -9,12 +10,16 @@ export async function GET(req: NextRequest) {
     const authHeader = req.headers.get('authorization');
     const cronSecret = process.env.CRON_SECRET;
 
-    if (cronSecret) {
-      const expected = `Bearer ${cronSecret}`;
-      if (authHeader !== expected) {
-        console.warn('[Cron Tick] Unauthorized request: invalid or missing Authorization header');
-        return new NextResponse('Unauthorized', { status: 401 });
-      }
+    if (!cronSecret) {
+      return NextResponse.json({ error: 'CRON_SECRET is not configured' }, { status: 503 });
+    }
+
+    const expected = `Bearer ${cronSecret}`;
+    const a = Buffer.from(authHeader ?? '');
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      console.warn('[Cron Tick] Unauthorized request: invalid or missing Authorization header');
+      return new NextResponse('Unauthorized', { status: 401 });
     }
 
     const dueJobs = await getDueCronJobs();
