@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { generateText } from 'ai';
 import {
   getUserByTelegramLinkToken,
@@ -17,11 +18,20 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Validate secret token if configured
+    // 1. Validate secret token (fail-closed if unconfigured)
     const secretTokenHeader = req.headers.get('x-telegram-bot-api-secret-token');
     const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
-    if (configuredSecret && secretTokenHeader !== configuredSecret) {
+    if (!configuredSecret) {
+      return NextResponse.json(
+        { error: 'TELEGRAM_WEBHOOK_SECRET is not configured' },
+        { status: 503 }
+      );
+    }
+
+    const a = Buffer.from(secretTokenHeader ?? '');
+    const b = Buffer.from(configuredSecret);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       console.warn('[Telegram Webhook] Unauthorized request: secret token mismatch');
       return new NextResponse('Unauthorized', { status: 401 });
     }
