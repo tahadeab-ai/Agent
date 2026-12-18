@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
 test('C3: forged or unsigned session cookie is rejected by HS256 verification', async () => {
-  const secret = new TextEncoder().encode('test-auth-secret-at-least-16-chars');
+  const secret = new TextEncoder().encode('test-auth-secret-at-least-32-chars-long');
   const forgedCookie = JSON.stringify({ id: 'user_regular_default', type: 'regular', role: 'admin' });
 
   let verified = null;

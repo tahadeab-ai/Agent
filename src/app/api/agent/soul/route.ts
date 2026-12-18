@@ -6,6 +6,7 @@ import { DEFAULT_SOUL } from '@/lib/ai/prompts';
 export async function GET() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const soul = await getUserSoul(session.user.id);
 
     return NextResponse.json({
@@ -25,6 +26,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json();
     const { soul } = body;
 
@@ -45,6 +47,7 @@ export async function POST(req: NextRequest) {
 export async function DELETE() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const success = await updateUserSoul(session.user.id, null);
     return NextResponse.json({ success, message: 'Soul reset to default template' });
   } catch (error: any) {

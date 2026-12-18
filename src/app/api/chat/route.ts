@@ -12,6 +12,7 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   try {
     const session = await getCurrentSession();
+    if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = session.user.id;
     const userType = session.user.type;
 

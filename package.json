@@ -40,5 +40,12 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@10.24.0"
+  "packageManager": "pnpm@10.24.0",
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": ">=7.1.1",
+      "jsondiffpatch": ">=0.7.6",
+      "undici": ">=7.5.0"
+    }
+  }
 }

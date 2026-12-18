@@ -8,6 +8,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { jobId } = await req.json();
 
     if (!jobId) {

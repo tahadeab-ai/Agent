@@ -6,6 +6,7 @@ import { getTelegramDeepLink } from '@/lib/telegram';
 export async function GET() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const user = await getUserById(session.user.id);
 
     return NextResponse.json({
@@ -24,6 +25,7 @@ export async function GET() {
 export async function POST() {
   try {
     const session = await getCurrentSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = session.user.id;
 
     const token = crypto.randomUUID();
