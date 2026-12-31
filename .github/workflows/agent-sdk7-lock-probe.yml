@@ -1,7 +1,7 @@
-name: Agent SDK7 stage 2 unused-memory lock prune (isolated)
+name: Agent SDK7 stage 3 source-overlay CI (isolated)
 
-# Replaces only stage 1's dedicated fixture workflow on its isolated branch.
-# No application source changes, PR trigger, provider, release or deployment.
+# Test fixture only: root app, package, lock and deployment rules are unchanged.
+# Replace the dedicated stage 2 probe at the same path; no PR or deploy trigger.
 on:
   push:
     branches: [test/agent-sdk7-lock-fixture]
@@ -10,47 +10,51 @@ permissions:
   contents: read
 
 concurrency:
-  group: agent-sdk7-lock-stage2-${{ github.ref }}
+  group: agent-sdk7-source-overlay-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lock-prune:
+  source-overlay:
     if: github.repository == 'tahadeab-ai/Agent' && github.ref == 'refs/heads/test/agent-sdk7-lock-fixture' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       CI: 'true'
-      BASE: fdfc7ef9231d5826d7ce988242c6e757a6ed860c
+      BASE: 35a8345fb1a1e38dc09ecf20ad9edadb0c526f21
+      PR17: 0ece30d11fd77faa4e0110e2ccfd101f6f60a630
     steps:
-      - name: Checkout isolated stage 2 fixture
+      - name: Checkout exact isolated stage 3 fixture
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 4
 
-      - name: Verify exact parent, changed paths, originals and fixtures
+      - name: Verify parent, changed paths, source tree and all fixture hashes
         shell: bash
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain --untracked-files=all)"
+          test ! -e node_modules && test ! -L node_modules
           [[ "$(git rev-list --parents -n 1 HEAD)" == "$(git rev-parse HEAD) $BASE" ]]
-          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-lock-stage2/baseline.pnpm-lock.yaml .github/fixtures/sdk7-lock-stage2/package.candidate.json .github/fixtures/sdk7-lock-stage2/verify_prune.py .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
-          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = be1cd36191dec9c6fc110b3a685a26726086200e
+          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-source-overlay/apply_overlay.py .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part1.json .github/fixtures/sdk7-source-overlay/source-part2.json .github/fixtures/sdk7-source-overlay/source-part3.json .github/fixtures/sdk7-source-overlay/source-part4.json .github/fixtures/sdk7-source-overlay/source-part5.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
+          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = aa16dbf135b8c3ce6317e26401cf15531bffe29b
+          test "$(git rev-parse "$PR17^{tree}")" = e1fff05a67162b8c580ecafb82e29d5ce8a7127a
           sha256sum -c <<'HASHES'
           96e27a09c3fb66896a18a11438b868fa2f354d81c10b8222411f4757a3ce9e1f  package.json
           202992d9a4b9169f953d9d993a744d1f5957a04a9a6d1c8cd972068b012d2de1  pnpm-lock.yaml
           9a6e5ce16b38cc0917551d91879cc8d439c46c13846198c369c6fade6c8a04d8  .npmrc
           6f096f437a72ffe947829a23631ecb9992533a8b307f4978e4ebfa27b2318be6  pnpm-workspace.yaml
           bd37172d0c9a4f394f5ac20aa7049be84326c788cc8d025d81d6ac0b9fc3948d  .github/workflows/ci.yml
-          8757fcf196f8f49bddb8246312b689d8bfdf6e7ab01d38a268efaedeb95dbd36  .github/fixtures/sdk7-lock/package.candidate.json
-          b16f1564e5e9c5c3ae8433c8d83f08c52220d2fe26bab9fc05ebc7a221b7d70e  .github/fixtures/sdk7-lock/verify_lock.py
-          768bf51bd8334b7641ade7cc7f73fe261fbf30ac08d98bc169adea573b0dabbd  .github/fixtures/sdk7-lock-stage2/baseline.pnpm-lock.yaml
-          3ab75287d648f979d2fcc4214b672aec5930b9b692ead15edfbb5346a619fa15  .github/fixtures/sdk7-lock-stage2/package.candidate.json
-          8f2944be619898b6e2b7be09dec6b6d42dfb10fc5784c0e58c35338dacb3fa35  .github/fixtures/sdk7-lock-stage2/verify_prune.py
+          fb10fa0a9ef43aea5f7c7222c9c724700d77b1a9fddbc8a454bb3218898f3f51  .github/fixtures/sdk7-source-overlay/source-part1.json
+          4e6f122aa336ca14df7ada80b0e1ffed386f40f67c0f89f7f37713b997200c65  .github/fixtures/sdk7-source-overlay/source-part2.json
+          d4609cf49d922b4c1c7430ab90a63afd7cc695df9ea328e4b222369e42f56386  .github/fixtures/sdk7-source-overlay/source-part3.json
+          86a906ace52ed9c7f3a225cf9bddc89e896e72d46929c668a2492f85f73305f6  .github/fixtures/sdk7-source-overlay/source-part4.json
+          e6af6a5855bc8ca3671d3e3f63f5ed6f64aa9f13a4b87e239ca2dd33be7426e0  .github/fixtures/sdk7-source-overlay/source-part5.json
+          fdac01657a5567b0922eb2ab8231b8c0f6710ddc3566d63b3febc6e23289d72d  .github/fixtures/sdk7-source-overlay/manifest.json
+          40b6c297d6053bae68d54b2daa446e92b8106cd9f6f30c1c3e753cf3519d6a18  .github/fixtures/sdk7-source-overlay/apply_overlay.py
+          796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a  .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml
           HASHES
-          test ! -e node_modules && test ! -L node_modules
           test "$(git hash-object .github/workflows/security.yml)" = 6e94a868175ecee84e18cc0909bd19d5085f2ee4
-          test "$(git hash-object .github/fixtures/sdk7-lock-stage2/baseline.pnpm-lock.yaml)" = 8b4b2e04312ebf774dee22aa9aa9549b51ea871e
 
       - name: Set up exact Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -65,90 +69,160 @@ jobs:
           run_install: false
           cache: false
 
-      - name: Set up Python for read-only lock comparison
+      - name: Set up Python for exact source overlay checks (stdlib only)
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: '3.12'
           architecture: x64
 
-      - name: Install only the hash-locked verifier dependency
+      - name: Extract exact PR17 base and apply the verified 29-path overlay
+        id: overlay
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' 'PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc' > "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
-          python -m pip install --isolated --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
-          python -IB -c 'import yaml; assert yaml.__version__ == "6.0.3"'
-
-      - name: Generate candidate lock, no application install or scripts
-        shell: bash
-        run: |
-          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/agent-sdk7-source-ci.XXXXXX")"
+          mkdir -m 700 "$work/project" "$work/fetch" "$work/home" "$work/store" "$work/metadata"
+          printf 'LOCK_WORK=%s\nOFFLINE_HOME=%s\n' "$work" "$work/home" >> "$GITHUB_ENV"
+          git archive --format=tar "$PR17" | tar -xf - -C "$work/project"
+          python -IB .github/fixtures/sdk7-source-overlay/apply_overlay.py \
+            --checkout "$GITHUB_WORKSPACE" --project "$work/project" --mode apply
+          test ! -e "$work/project/node_modules" && test ! -L "$work/project/node_modules"
           test "$(node --version)" = 'v24.24.0'
           test "$(pnpm --version)" = '10.24.0'
-          work="$(mktemp -d "$RUNNER_TEMP/agent-sdk7-stage2.XXXXXX")"
-          mkdir -m 700 "$work/home" "$work/project" "$work/store" "$work/metadata"
-          printf 'LOCK_WORK=%s\n' "$work" >> "$GITHUB_ENV"
-          cp .npmrc pnpm-workspace.yaml "$work/project/"
-          cp .github/fixtures/sdk7-lock-stage2/baseline.pnpm-lock.yaml "$work/project/pnpm-lock.yaml"
-          cp .github/fixtures/sdk7-lock-stage2/package.candidate.json "$work/project/package.json"
-          cd "$work/project"
-          env -i HOME="$work/home" PATH="$PATH" CI=true pnpm install --lockfile-only \
-            --strict-peer-dependencies --ignore-scripts --prefer-offline --fetch-retries=1 --fetch-timeout=30000 \
-            --network-concurrency=8 --reporter=append-only --registry=https://registry.npmjs.org \
-            --store-dir "$work/store" --cache-dir "$work/metadata"
-          test -s pnpm-lock.yaml
-          test ! -e node_modules && test ! -L node_modules
 
-      - name: Prove only the three exclusive versions were pruned and reconcile exact libc metadata
+      - name: Establish and prove network isolation before package fetch
+        id: offline
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/agent-sdk7-stage2-review"
-          mkdir -m 700 "$out"
-          python -IB .github/fixtures/sdk7-lock-stage2/verify_prune.py \
-            --old-package .github/fixtures/sdk7-lock/package.candidate.json \
-            --new-package .github/fixtures/sdk7-lock-stage2/package.candidate.json \
-            --old-lock .github/fixtures/sdk7-lock-stage2/baseline.pnpm-lock.yaml \
-            --generated-lock "$LOCK_WORK/project/pnpm-lock.yaml" --out "$out"
+          cat > "$LOCK_WORK/offline" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          CHECK=$(cat <<'CHECK_PRIVS'
+          set -euo pipefail
+          test "$(readlink /proc/self/ns/net)" = "$1"
+          test "$(id -u)" = "$2"
+          test "$2" != 0
+          test "$(id -g)" = "$3"
+          test "$(id -G)" = "$3"
+          awk '
+            /^Cap(Eff|Prm|Amb|Bnd|Inh):/ { if ($2 !~ /^0+$/) exit 1; caps++ }
+            /^NoNewPrivs:/ { if ($2 != 1) exit 1; nnp++ }
+            END { if (caps != 5 || nnp != 1) exit 1 }
+          ' "/proc/$$/status"
+          shift 3
+          exec "$@"
+          CHECK_PRIVS
+          )
+          exec sudo unshare --net -- bash -c '
+            set -euo pipefail
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            ip -o link show | grep -q "^[0-9]\+: lo:"
+            ns="$(readlink /proc/self/ns/net)"
+            test "$ns" != "$5"
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+              --bounding-set=-all --inh-caps=-all --ambient-caps=-all \
+              env -i HOME="$3" PATH="$4" CI=true NEXT_TELEMETRY_DISABLED=1 \
+              bash -euc "$6" bash "$ns" "$1" "$2" "${@:7}"
+          ' bash "$(id -u)" "$(id -g)" "$OFFLINE_HOME" "$PATH" "$(readlink /proc/self/ns/net)" "$CHECK" "$@"
+          SCRIPT
+          chmod 0700 "$LOCK_WORK/offline"
+          "$LOCK_WORK/offline" bash -euc 'test "$(id -u)" != 0; test "$(node --version)" = v24.24.0; test "$(pnpm --version)" = 10.24.0; test -z "${GITHUB_TOKEN:-}${DATABASE_URL:-}${OPENAI_API_KEY:-}${ANTHROPIC_API_KEY:-}${COMPOSIO_API_KEY:-}${TELEGRAM_BOT_TOKEN:-}${AUTH_SECRET:-}${POSTGRES_URL:-}${AI_GATEWAY_API_KEY:-}${CRON_SECRET:-}${TELEGRAM_WEBHOOK_SECRET:-}"'
 
-      - name: Verify normalized lock with exact offline frozen strict-peer check
+      - name: Fetch locked registry packages only in a source-free disposable directory
+        id: fetch
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/agent-sdk7-stage2-review"
-          cp "$out/pnpm-lock.yaml" "$LOCK_WORK/project/pnpm-lock.yaml"
+          cp "$LOCK_WORK/project/package.json" "$LOCK_WORK/project/pnpm-lock.yaml" \
+             "$LOCK_WORK/project/.npmrc" "$LOCK_WORK/project/pnpm-workspace.yaml" "$LOCK_WORK/fetch/"
+          cd "$LOCK_WORK/fetch"
+          test ! -e src && test ! -e node_modules && test ! -L node_modules
+          sha256sum pnpm-lock.yaml > "$LOCK_WORK/fetch-lock.sha256"
+          env -i HOME="$LOCK_WORK/home" PATH="$PATH" CI=true pnpm fetch --frozen-lockfile \
+            --ignore-scripts --registry=https://registry.npmjs.org --fetch-retries=1 --fetch-timeout=30000 \
+            --network-concurrency=8 --reporter=append-only --store-dir "$LOCK_WORK/store" \
+            --cache-dir "$LOCK_WORK/metadata"
+          sha256sum -c "$LOCK_WORK/fetch-lock.sha256"
+
+      - name: Install exact dependencies offline without package scripts
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
           cd "$LOCK_WORK/project"
-          sha256sum pnpm-lock.yaml > "$LOCK_WORK/frozen.sha256"
-          env -i HOME="$LOCK_WORK/home" PATH="$PATH" CI=true pnpm install --lockfile-only \
-            --offline --frozen-lockfile --strict-peer-dependencies --ignore-scripts --reporter=append-only \
-            --registry=https://registry.npmjs.org --store-dir "$LOCK_WORK/store" --cache-dir "$LOCK_WORK/metadata"
-          sha256sum -c "$LOCK_WORK/frozen.sha256"
-          cmp pnpm-lock.yaml "$out/pnpm-lock.yaml"
-          test ! -e node_modules && test ! -L node_modules
-          (cd "$out" && sha256sum -c SHA256SUMS)
+          sha256sum pnpm-lock.yaml > "$LOCK_WORK/install-lock.sha256"
+          "$LOCK_WORK/offline" pnpm install --offline --frozen-lockfile --strict-peer-dependencies --ignore-scripts \
+            --registry=https://registry.npmjs.org --reporter=append-only \
+            --store-dir "$LOCK_WORK/store" --cache-dir "$LOCK_WORK/metadata"
+          sha256sum -c "$LOCK_WORK/install-lock.sha256"
+          test -d node_modules && test ! -L node_modules
 
-      - name: Verify checkout was not modified
+      - name: ESLint in isolated network namespace
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" pnpm run lint
+
+      - name: Generate Next.js types and TypeScript check (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" bash -euc 'pnpm exec next typegen && pnpm exec tsc --noEmit'
+
+      - name: Run original Node security regression tests (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" node --test tests/security.test.mjs
+
+      - name: Run actual SDK contract Node tests (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" node --test tests/sdk-contract.test.mjs
+
+      - name: Production build without outbound network
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" pnpm run build
+
+      - name: Verify exact source and original checkout after the checks
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
+          python -IB .github/fixtures/sdk7-source-overlay/apply_overlay.py \
+            --checkout "$GITHUB_WORKSPACE" --project "$LOCK_WORK/project" --mode verify
           test ! -e node_modules && test ! -L node_modules
           git diff --exit-code -- .
           test -z "$(git status --porcelain --untracked-files=all)"
-          test "$(git hash-object package.json)" = d2d38af3f545946f9fb14d01d155e989464a806e
-          test "$(git hash-object pnpm-lock.yaml)" = 1e889b505710851276a94ab55243d0f4ba64f138
-          test "$(git hash-object .github/workflows/ci.yml)" = 471d3e75ec8016e7e09971ee753a41720c0b5adf
 
-      # Only lock and bounded review metadata, and only after every gate passes.
-      - name: Retain stage 2 lock review
+      - name: Produce bounded source QA proof (not a deployment)
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/agent-sdk7-source-ci-proof"
+          mkdir -m 700 "$out"
+          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"fdac01657a5567b0922eb2ab8231b8c0f6710ddc3566d63b3febc6e23289d72d","candidate_lock_sha256":"796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"real_database_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
+          (cd "$out" && sha256sum source-ci-proof.json > SHA256SUMS)
+
+      - name: Retain source QA proof only
         if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: agent-sdk7-stage2-pruned-lock-review
+          name: agent-sdk7-stage3-source-ci-proof
           path: |
-            ${{ runner.temp }}/agent-sdk7-stage2-review/pnpm-lock.yaml
-            ${{ runner.temp }}/agent-sdk7-stage2-review/lock-review.json
-            ${{ runner.temp }}/agent-sdk7-stage2-review/lock-diff.txt
-            ${{ runner.temp }}/agent-sdk7-stage2-review/SHA256SUMS
+            ${{ runner.temp }}/agent-sdk7-source-ci-proof/source-ci-proof.json
+            ${{ runner.temp }}/agent-sdk7-source-ci-proof/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
           include-hidden-files: false

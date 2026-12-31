@@ -1,0 +1,219 @@
+{
+  "base_commit": "0ece30d11fd77faa4e0110e2ccfd101f6f60a630",
+  "base_tree": "e1fff05a67162b8c580ecafb82e29d5ce8a7127a",
+  "expected_base_count": 60,
+  "expected_path_count": 29,
+  "source_parts": [
+    "source-part1.json",
+    "source-part2.json",
+    "source-part3.json",
+    "source-part4.json",
+    "source-part5.json"
+  ],
+  "lock_file": "candidate.pnpm-lock.yaml",
+  "files": [
+    {
+      "path": ".env.local.example",
+      "base_blob": "9f271939f2c30d34fbe32af82dd63070a577a876",
+      "git_blob": "b95dfe8d463e2090e5159cf864763c00328fa13a",
+      "sha256": "547f62125c56b2686fdfd2a269d5a76c1efc2bb1e2137cdaae2031aa0f8f51ed",
+      "bytes": 1501
+    },
+    {
+      "path": "package.json",
+      "base_blob": "d2d38af3f545946f9fb14d01d155e989464a806e",
+      "git_blob": "be8177003b33389bc2853178280a5cb62ddb96e6",
+      "sha256": "3ab75287d648f979d2fcc4214b672aec5930b9b692ead15edfbb5346a619fa15",
+      "bytes": 1183
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "base_blob": "1e889b505710851276a94ab55243d0f4ba64f138",
+      "git_blob": "80c0fa16e6103dba2d427fa7a6a7d63f7d49516b",
+      "sha256": "796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a",
+      "bytes": 184258
+    },
+    {
+      "path": "README.md",
+      "base_blob": "79944ff4ae20ae0ca23214cfe198997f6b426f3d",
+      "git_blob": "09432f5031cd95ba5d657608ce18923522f43412",
+      "sha256": "4e08d2b2a3bfdb771a7119ce499c461707527cacfe583367412faa4316e50562",
+      "bytes": 4416
+    },
+    {
+      "path": "src/app/admin/schedules/page.tsx",
+      "base_blob": "290621a0afd6a9c17d93bc0e3fa0b8fab819cb67",
+      "git_blob": "df3ff3b0c777efa0f82ba0e0ec67a0c1965d5790",
+      "sha256": "bd8fc7c2279ac826811ba5dd3bcf02e86b32a69f90057ea98c02bdaee610113c",
+      "bytes": 8311
+    },
+    {
+      "path": "src/app/admin/telegram/page.tsx",
+      "base_blob": "821d0d43d4e2450d63a35eff0a06c407cfa1c4a8",
+      "git_blob": "004d07fdc9fd3e63c65a45167c77184499b9e6a2",
+      "sha256": "c2c134f8fdd3d564f12e5713aa6b149564c3cf57db86b37819eeac2329a05208",
+      "bytes": 8276
+    },
+    {
+      "path": "src/app/api/agent/soul/route.ts",
+      "base_blob": "6f88dd09a84e85b8008ce0d12cddbd6ed0502fbd",
+      "git_blob": "ef300e5a8f60ad4556eafd7875c33d9f370ff8a2",
+      "sha256": "d136295e1e1ae93129b0cac72d6aef43e0ecb87e06081cc59fed29c4da8b6db8",
+      "bytes": 1881
+    },
+    {
+      "path": "src/app/api/auth/session/route.ts",
+      "base_blob": "d8232f2470a0a9ac424a0a97e26195b265ceed50",
+      "git_blob": "6ef70c44558e945c1faebd3db9331c28f6edd1e9",
+      "sha256": "8a3d01939470cb14737b2587ed054efac2eb265159d69c22650fba3e4b9b6667",
+      "bytes": 1840
+    },
+    {
+      "path": "src/app/api/chat/route.ts",
+      "base_blob": "9f15d8f948d1c6a9bdbe0d966a93785012bda6e8",
+      "git_blob": "c58e297f7adc28c88f4f2a831aa7038285fbd1f1",
+      "sha256": "c58953f943983bf16aba093ba8b1e11494e134e09c1e75d090a1da642ae32f3b",
+      "bytes": 2204
+    },
+    {
+      "path": "src/app/api/composio/accounts/route.ts",
+      "base_blob": "e15a0529b9a0ba417f5683eba94480e2e62df267",
+      "git_blob": "7dc254e2e4423d86ed7455a0765c09cf2adb014d",
+      "sha256": "65e63b7e16194be6715662a0b4d80eaa1615c4e23de586339227986ab414cc87",
+      "bytes": 1719
+    },
+    {
+      "path": "src/app/api/cron/run-now/route.ts",
+      "base_blob": "792306f65d15985cf0c1c23176e9ac7d79f3e0ff",
+      "git_blob": "c2f4b32d6f4e09d3a39c28ca810768b77c359938",
+      "sha256": "d33e448607aec2e5f603c847d02acda7e7dcca924eb4a1a81feddfccc054b4ed",
+      "bytes": 577
+    },
+    {
+      "path": "src/app/api/cron/tick/route.ts",
+      "base_blob": "bdb15a09337048b1c06bb203a80bdcd26dbf0736",
+      "git_blob": "35fe547c165793be5739e133874b80b91beaf0f8",
+      "sha256": "c4272120872380df1f506e5792e27ad638f4898b2da555b1aced9e439018d779",
+      "bytes": 1160
+    },
+    {
+      "path": "src/app/api/schedules/route.ts",
+      "base_blob": "75c724bb2d34f9d8e7a772d4eaf44a11d160f6cc",
+      "git_blob": "160b6acee4c4706ad91fb5d592b61276c92b8d25",
+      "sha256": "5a25424a5e49ccaabd1b12e4c87de961ea3f81c387c920a9fcbd06bdbc706a74",
+      "bytes": 1215
+    },
+    {
+      "path": "src/app/api/telegram-webhook/route.ts",
+      "base_blob": "989dffd9dc7bba6fcafe0d5b22259459dc8ad9e4",
+      "git_blob": "e464553900f2978ee4719282e7c4472fc37a0b6b",
+      "sha256": "8bae4fd21226d5112a065a8fe028d824eea96f24ca241a8e7902eb998dbf01dd",
+      "bytes": 5316
+    },
+    {
+      "path": "src/app/api/telegram/link/route.ts",
+      "base_blob": "12673ddb6f6a012c9521d958aab76bb7cd0f5d7d",
+      "git_blob": "17e319ff0f046cb728e09a950c1d38bc5cdb674a",
+      "sha256": "93fe6958f5b2eeacc13aef47a2675b603eca05796e2b5d627224a5a77dc8e63b",
+      "bytes": 2084
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "base_blob": "8d32e2818e8e84453b179b11e7c3ee6508aa034a",
+      "git_blob": "ed6bb0986827f3263174aaadf2b1c90726d59279",
+      "sha256": "74bf7f785f5e9dee1f05baaa0234626d59e4e03fb2eee28adf0192ccb2a73b7d",
+      "bytes": 722
+    },
+    {
+      "path": "src/app/page.tsx",
+      "base_blob": "494ec729b4a8d4ef0aea2ce5e8c6e2da9b5c51b3",
+      "git_blob": "90514ba66cfae3b2f7b4a9ecf3766da97a8117a5",
+      "sha256": "ee6d80ed1311a846381514a2ac858c4125581f5c1060430bded227f8cb1525c6",
+      "bytes": 10950
+    },
+    {
+      "path": "src/lib/ai/actor-contract.ts",
+      "base_blob": null,
+      "git_blob": "3dfc505c10d9436521978d80a64dbe32cb67cc81",
+      "sha256": "645f7d402ab675d74a1148424e4d5362b21634b0a8948b433496efcd2b597ec6",
+      "bytes": 3496
+    },
+    {
+      "path": "src/lib/ai/chat-contract.ts",
+      "base_blob": null,
+      "git_blob": "9c8f46addb6ca48f09e974c4195cc0ad78591e32",
+      "sha256": "22518b1e28a954d9b57a8280c23cf8dbe581c5a89b29daec6338a84970da8d13",
+      "bytes": 4628
+    },
+    {
+      "path": "src/lib/ai/local-tools.ts",
+      "base_blob": "9e6d5894da5042b8943385f1a30eb38aa31683c2",
+      "git_blob": "d22fcf2bbcaef999dde4fdad5ef6df4dce6e043f",
+      "sha256": "eb4f2b2c70414f6c3f55521e3f05728948097585d0e3c9aa13a23fb2bb216db4",
+      "bytes": 2939
+    },
+    {
+      "path": "src/lib/ai/memory-policy.ts",
+      "base_blob": null,
+      "git_blob": "67fe18ccea7950537a24a77ef3cfb24fc6f3a50e",
+      "sha256": "c7816ecd484608d6a0b95bc1fb01dc14921ed4c50533621f9be5605c9866f407",
+      "bytes": 290
+    },
+    {
+      "path": "src/lib/ai/models.ts",
+      "base_blob": "e386c718deefea3c8ba1abd534e24ef8f96d2e29",
+      "git_blob": "328bd534e6938c9885ae406217cc3a89ce7338a6",
+      "sha256": "fcea202e92c413ac6fe480e895b00dd6797f6a3f99250d9e4679ce0a807324ed",
+      "bytes": 732
+    },
+    {
+      "path": "src/lib/ai/prompts.ts",
+      "base_blob": "6f7167ac934d8f8f1611b5451cd9670d00eb25da",
+      "git_blob": "59e0ea3916e000129454fb38c1cb630989ba25f5",
+      "sha256": "d2077d1a3eb9bfa72fe2ec610391e926671f62463eab250802f65c6b8e66f429",
+      "bytes": 3481
+    },
+    {
+      "path": "src/lib/ai/tools.ts",
+      "base_blob": "3caad6b4fca3e0e1f4646b1107e90197dd056920",
+      "git_blob": "0ed81aad93b3806591b9598034816e27e957fec1",
+      "sha256": "2956621a6051c0edd4fad1978757d21b29dc370c7420d3851af71409f1b04f94",
+      "bytes": 2812
+    },
+    {
+      "path": "src/lib/auth/index.ts",
+      "base_blob": "9c134fde3aa329d8d24976a16b0b78ffcb72ecb0",
+      "git_blob": "3fc149e466ebd023f3a325ae383019058c077896",
+      "sha256": "17fc2aa3b30342e682874d37c723d2b4f0d252c2866274f3b3d7dcb5923acaef",
+      "bytes": 2263
+    },
+    {
+      "path": "src/lib/cron/runner.ts",
+      "base_blob": "5fc7d3dabd45af88e0fa086b75c4d5d956a29671",
+      "git_blob": "c96fd1dabb00262617a7a92017207d4958084ff4",
+      "sha256": "0d987fecdc38c06d2b2eb145c4aafe3b5fb28bf70845577e35d516f6458f0210",
+      "bytes": 294
+    },
+    {
+      "path": "src/lib/db/queries.ts",
+      "base_blob": "847f04ae89ac0d8bc60b0f9bc602246af98b5a70",
+      "git_blob": "342e6b368028f8abc55a506698104922ecfa59ee",
+      "sha256": "baa42c8fa3eba3764f51e95b062bced6e7407dc2c8470b20861be9ec37630ee3",
+      "bytes": 8306
+    },
+    {
+      "path": "src/lib/telegram/index.ts",
+      "base_blob": "6fe3ee70be514bba6376d856d7bb8b67ecfe302e",
+      "git_blob": "56bb3c9fc04f5f8ac1d306fa42eaa8a10aae75cc",
+      "sha256": "0153cc0f198649c091a636fa3de605e19d3a20aaa139f794f7574e290c564237",
+      "bytes": 1366
+    },
+    {
+      "path": "tests/sdk-contract.test.mjs",
+      "base_blob": null,
+      "git_blob": "ee3ec3a198c49040edb2fc805e0112b43e10ff32",
+      "sha256": "d6cd63986395db13fd4f983870c76f53cb0b40a81170ce7cfa083fa5c0473176",
+      "bytes": 9696
+    }
+  ]
+}
