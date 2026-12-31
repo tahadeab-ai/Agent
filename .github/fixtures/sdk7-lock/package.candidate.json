@@ -1,0 +1,51 @@
+{
+  "name": "my-agent",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/openai": "4.0.145",
+    "@composio/core": "0.35.0",
+    "@composio/vercel": "0.14.1",
+    "@supermemory/tools": "3.3.2",
+    "ai": "7.1.23",
+    "clsx": "^2.1.1",
+    "cron-parser": "^5.10.7",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.93.0",
+    "next": "16.5.2",
+    "postgres": "^3.4.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.2",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@10.24.0",
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": ">=7.1.1",
+      "jsondiffpatch": ">=0.7.6",
+      "undici": ">=7.5.0"
+    }
+  }
+}

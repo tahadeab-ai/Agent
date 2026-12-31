@@ -1,0 +1,133 @@
+name: Agent SDK7 lock probe (isolated)
+
+# This is one explicit test-only branch, not a source migration or release.
+on:
+  push:
+    branches: [test/agent-sdk7-lock-fixture]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-sdk7-lock-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lock-probe:
+    if: github.repository == 'tahadeab-ai/Agent' && github.ref == 'refs/heads/test/agent-sdk7-lock-fixture' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      BASE: 0ece30d11fd77faa4e0110e2ccfd101f6f60a630
+    steps:
+      - name: Checkout isolated source-only fixture
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, same pin as Agent source CI
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Verify base, exact original source and candidate manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-list --parents -n 1 HEAD)" == "$(git rev-parse HEAD) $BASE" ]]
+          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-lock/package.candidate.json .github/fixtures/sdk7-lock/verify_lock.py .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
+          sha256sum -c <<'HASHES'
+          96e27a09c3fb66896a18a11438b868fa2f354d81c10b8222411f4757a3ce9e1f  package.json
+          202992d9a4b9169f953d9d993a744d1f5957a04a9a6d1c8cd972068b012d2de1  pnpm-lock.yaml
+          9a6e5ce16b38cc0917551d91879cc8d439c46c13846198c369c6fade6c8a04d8  .npmrc
+          6f096f437a72ffe947829a23631ecb9992533a8b307f4978e4ebfa27b2318be6  pnpm-workspace.yaml
+          bd37172d0c9a4f394f5ac20aa7049be84326c788cc8d025d81d6ac0b9fc3948d  .github/workflows/ci.yml
+          8757fcf196f8f49bddb8246312b689d8bfdf6e7ab01d38a268efaedeb95dbd36  .github/fixtures/sdk7-lock/package.candidate.json
+          HASHES
+
+      - name: Set up exact Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Set up exact pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '10.24.0'
+          run_install: false
+          cache: false
+
+      - name: Set up Python for read-only lock comparison
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Install one hash-locked verifier dependency, not application packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc' > "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
+          python -m pip install --isolated --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
+          python -I -c 'import yaml; assert yaml.__version__ == "6.0.3"'
+
+      - name: Resolve candidate lock without installing or executing application dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = 'v24.24.0'
+          test "$(pnpm --version)" = '10.24.0'
+          work="$(mktemp -d "$RUNNER_TEMP/agent-sdk7-lock.XXXXXX")"
+          mkdir -m 700 "$work/home" "$work/project" "$work/store" "$work/metadata"
+          printf 'LOCK_WORK=%s\n' "$work" >> "$GITHUB_ENV"
+          cp pnpm-lock.yaml .npmrc pnpm-workspace.yaml "$work/project/"
+          cp .github/fixtures/sdk7-lock/package.candidate.json "$work/project/package.json"
+          # Clean environment: no provider keys, DB, GITHUB_TOKEN, npm token or user data.
+          cd "$work/project"
+          run_pnpm() {
+            env -i HOME="$work/home" PATH="$PATH" CI=true pnpm "$@" \
+              --registry=https://registry.npmjs.org --store-dir "$work/store" --cache-dir "$work/metadata"
+          }
+          run_pnpm install --lockfile-only --strict-peer-dependencies --ignore-scripts --prefer-offline \
+            --fetch-retries=1 --fetch-timeout=30000 --network-concurrency=8 --reporter=append-only
+          test -s pnpm-lock.yaml
+          test ! -d node_modules
+          sha256sum pnpm-lock.yaml > "$work/resolved.sha256"
+          # Recheck the candidate lock with frozen/offline lockfile-only mode.
+          run_pnpm install --lockfile-only --offline --frozen-lockfile --strict-peer-dependencies --ignore-scripts --reporter=append-only
+          sha256sum -c "$work/resolved.sha256"
+          test ! -d node_modules
+
+      - name: Compare exact lock graphs and generate bounded review artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/agent-sdk7-lock-review"
+          mkdir -m 700 "$out"
+          python -I .github/fixtures/sdk7-lock/verify_lock.py \
+            --original-package package.json --candidate-package .github/fixtures/sdk7-lock/package.candidate.json \
+            --original-lock pnpm-lock.yaml --candidate-lock "$LOCK_WORK/project/pnpm-lock.yaml" \
+            --out "$out"
+
+      - name: Verify tracked original files remain unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml .github/workflows/ci.yml
+          test "$(git hash-object package.json)" = d2d38af3f545946f9fb14d01d155e989464a806e
+          test "$(git hash-object pnpm-lock.yaml)" = 1e889b505710851276a94ab55243d0f4ba64f138
+          test "$(git hash-object .github/workflows/ci.yml)" = 471d3e75ec8016e7e09971ee753a41720c0b5adf
+
+      # Success-only; generated package lock and review evidence, never binaries,
+      # private source, credentials, caches, provider output or deployment data.
+      - name: Retain candidate lock for independent review
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: agent-sdk7-lock-review
+          path: |
+            ${{ runner.temp }}/agent-sdk7-lock-review/pnpm-lock.yaml
+            ${{ runner.temp }}/agent-sdk7-lock-review/lock-review.json
+            ${{ runner.temp }}/agent-sdk7-lock-review/lock-diff.txt
+            ${{ runner.temp }}/agent-sdk7-lock-review/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: false
