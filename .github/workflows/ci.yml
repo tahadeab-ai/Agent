@@ -1,0 +1,83 @@
+name: Agent source CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '10.24.0'
+          run_install: false
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Install locked dependencies without package scripts
+        id: install
+        run: |
+          test "$(node --version)" = 'v24.24.0'
+          test "$(pnpm --version)" = '10.24.0'
+          pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Prepare network-isolated source-check runner
+        id: offline
+        run: |
+          cat > "$RUNNER_TEMP/agent-ci-offline" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          # Loopback is allowed for build workers; outbound networking is unavailable.
+          exec sudo unshare --net -- bash -c '
+            set -euo pipefail
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+              env -i HOME="$3" PATH="$4" CI=true NEXT_TELEMETRY_DISABLED=1 "${@:5}"
+          ' bash "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$@"
+          SCRIPT
+          chmod 0700 "$RUNNER_TEMP/agent-ci-offline"
+          "$RUNNER_TEMP/agent-ci-offline" node --version
+
+      - name: ESLint
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/agent-ci-offline" pnpm run lint'
+
+      - name: Generate Next.js route types and typecheck
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/agent-ci-offline" bash -euc "pnpm exec next typegen && pnpm exec tsc --noEmit"'
+
+      - name: Existing Node security regression tests
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/agent-ci-offline" node --test tests/security.test.mjs'
+
+      # No provider credentials, database, deployment, or real external tool calls.
+      # A network-dependent build (e.g. remote fonts) is a genuine failure to fix.
+      - name: Production build without outbound network
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/agent-ci-offline" pnpm run build'
