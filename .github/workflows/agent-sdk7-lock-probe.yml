@@ -1,7 +1,7 @@
 name: Agent SDK7 stage 3 source-overlay CI (isolated)
 
 # Test fixture only: root app, package, lock and deployment rules are unchanged.
-# Replace the dedicated stage 2 probe at the same path; no PR or deploy trigger.
+# Correct only the stage 3 source quote; no PR or deploy trigger.
 on:
   push:
     branches: [test/agent-sdk7-lock-fixture]
@@ -20,14 +20,14 @@ jobs:
     timeout-minutes: 25
     env:
       CI: 'true'
-      BASE: 35a8345fb1a1e38dc09ecf20ad9edadb0c526f21
+      BASE: 2baa15b25514b8a1d7b44e885f22676a7beb9dbb
       PR17: 0ece30d11fd77faa4e0110e2ccfd101f6f60a630
     steps:
-      - name: Checkout exact isolated stage 3 fixture
+      - name: Checkout exact isolated stage 3 parser-fix fixture
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 5
 
       - name: Verify parent, changed paths, source tree and all fixture hashes
         shell: bash
@@ -36,8 +36,10 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           test ! -e node_modules && test ! -L node_modules
           [[ "$(git rev-list --parents -n 1 HEAD)" == "$(git rev-parse HEAD) $BASE" ]]
-          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-source-overlay/apply_overlay.py .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part1.json .github/fixtures/sdk7-source-overlay/source-part2.json .github/fixtures/sdk7-source-overlay/source-part3.json .github/fixtures/sdk7-source-overlay/source-part4.json .github/fixtures/sdk7-source-overlay/source-part5.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
-          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = aa16dbf135b8c3ce6317e26401cf15531bffe29b
+          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part3.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
+          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = 2c379c43f682f761ea84a840a9dafd090fa84ad9
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part3.json")" = 744b24ee55dc8ed3728a31db69e0279498d9e2a1
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/manifest.json")" = 3a70ea17ab7c8063d43bd316651e98f71cda380d
           test "$(git rev-parse "$PR17^{tree}")" = e1fff05a67162b8c580ecafb82e29d5ce8a7127a
           sha256sum -c <<'HASHES'
           96e27a09c3fb66896a18a11438b868fa2f354d81c10b8222411f4757a3ce9e1f  package.json
@@ -47,10 +49,10 @@ jobs:
           bd37172d0c9a4f394f5ac20aa7049be84326c788cc8d025d81d6ac0b9fc3948d  .github/workflows/ci.yml
           fb10fa0a9ef43aea5f7c7222c9c724700d77b1a9fddbc8a454bb3218898f3f51  .github/fixtures/sdk7-source-overlay/source-part1.json
           4e6f122aa336ca14df7ada80b0e1ffed386f40f67c0f89f7f37713b997200c65  .github/fixtures/sdk7-source-overlay/source-part2.json
-          d4609cf49d922b4c1c7430ab90a63afd7cc695df9ea328e4b222369e42f56386  .github/fixtures/sdk7-source-overlay/source-part3.json
+          43ba93fc0784b6441b6225a03a865639fb46970ef6a3dd148bb207200708db1c  .github/fixtures/sdk7-source-overlay/source-part3.json
           86a906ace52ed9c7f3a225cf9bddc89e896e72d46929c668a2492f85f73305f6  .github/fixtures/sdk7-source-overlay/source-part4.json
           e6af6a5855bc8ca3671d3e3f63f5ed6f64aa9f13a4b87e239ca2dd33be7426e0  .github/fixtures/sdk7-source-overlay/source-part5.json
-          fdac01657a5567b0922eb2ab8231b8c0f6710ddc3566d63b3febc6e23289d72d  .github/fixtures/sdk7-source-overlay/manifest.json
+          c4bff4a37ae63bf6930a5d392c52c2b5f279124c8d7e909d6e57913b4caef234  .github/fixtures/sdk7-source-overlay/manifest.json
           40b6c297d6053bae68d54b2daa446e92b8106cd9f6f30c1c3e753cf3519d6a18  .github/fixtures/sdk7-source-overlay/apply_overlay.py
           796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a  .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml
           HASHES
@@ -212,7 +214,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/agent-sdk7-source-ci-proof"
           mkdir -m 700 "$out"
-          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"fdac01657a5567b0922eb2ab8231b8c0f6710ddc3566d63b3febc6e23289d72d","candidate_lock_sha256":"796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"real_database_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
+          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"c4bff4a37ae63bf6930a5d392c52c2b5f279124c8d7e909d6e57913b4caef234","candidate_lock_sha256":"796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"real_database_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
           (cd "$out" && sha256sum source-ci-proof.json > SHA256SUMS)
 
       - name: Retain source QA proof only
