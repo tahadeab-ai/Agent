@@ -148,9 +148,9 @@
     {
       "path": "src/lib/ai/local-tools.ts",
       "base_blob": "9e6d5894da5042b8943385f1a30eb38aa31683c2",
-      "git_blob": "6bda3a69e0fb332f9d1765e5c2cf76d600961515",
-      "sha256": "e59e509d050f43674e4d0a41877d041402801d0638855e88de2a87da604bf820",
-      "bytes": 3219
+      "git_blob": "efbd66985e72a4d238954620aaf0eed17a9602da",
+      "sha256": "5b5e157d9feda646e9bf3094ddab1d7d895dd89bf27c985f66d13da5b46727d0",
+      "bytes": 3429
     },
     {
       "path": "src/lib/ai/memory-policy.ts",

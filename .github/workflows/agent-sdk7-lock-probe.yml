@@ -1,7 +1,7 @@
 name: Agent SDK7 stage 5 Soul write boundary CI (isolated)
 
 # Test fixture only: root app, package, lock and deployment rules are unchanged.
-# Add only the shared Soul write limit and its disposable DB/HTTP/tool test; no PR or deploy trigger.
+# Correct only the Soul tool's UTF-16 runtime schema check; no PR or deploy trigger.
 on:
   push:
     branches: [test/agent-sdk7-lock-fixture]
@@ -20,14 +20,14 @@ jobs:
     timeout-minutes: 25
     env:
       CI: 'true'
-      BASE: 516aa62fe8871e767e6e34b3803ca8cbf53f0bb1
+      BASE: 9edc88bc6a859a7be8967f29908c7a98a93a95cc
       PR17: 0ece30d11fd77faa4e0110e2ccfd101f6f60a630
     steps:
-      - name: Checkout exact isolated stage 5 Soul write boundary fixture
+      - name: Checkout exact isolated stage 5 Soul UTF-16 schema correction
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 7
+          fetch-depth: 8
 
       - name: Verify parent, changed paths, source tree and all fixture hashes
         shell: bash
@@ -36,13 +36,10 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           test ! -e node_modules && test ! -L node_modules
           [[ "$(git rev-list --parents -n 1 HEAD)" == "$(git rev-parse HEAD) $BASE" ]]
-          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-db-probe/actor-db.test.mjs .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part2.json .github/fixtures/sdk7-source-overlay/source-part3.json .github/fixtures/sdk7-source-overlay/source-part4.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
-          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-db-probe/actor-db.test.mjs")" = 28516f8ff464ae42aca88840ff4cc3c53d98412f
-          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/manifest.json")" = 7f012e45c4356999e6525e111be0295adfdd19a5
-          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part2.json")" = fb7d5c0e6ba235b351704dde4db6ac263623a1a2
-          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part3.json")" = 6a33183080afa3f6f23d8703db0ce7a1b4f9bd72
-          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part4.json")" = 44bd0c7e5f337c7fad511b16d16e8519521282d9
-          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = 84ddb6ecf27416cde8d184b12c74b87c2a692a2d
+          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part3.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/manifest.json")" = 3048aa8ea20167950aa10c5d2a90cde9ed2bafca
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part3.json")" = 498096041d644ffe09d17dfc0e45116e908632a9
+          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = 69ad654286a711fe0cbd695d20ec5521bd8f6264
           test "$(git rev-parse "$PR17^{tree}")" = e1fff05a67162b8c580ecafb82e29d5ce8a7127a
           sha256sum -c <<'HASHES'
           96e27a09c3fb66896a18a11438b868fa2f354d81c10b8222411f4757a3ce9e1f  package.json
@@ -52,10 +49,10 @@ jobs:
           bd37172d0c9a4f394f5ac20aa7049be84326c788cc8d025d81d6ac0b9fc3948d  .github/workflows/ci.yml
           fb10fa0a9ef43aea5f7c7222c9c724700d77b1a9fddbc8a454bb3218898f3f51  .github/fixtures/sdk7-source-overlay/source-part1.json
           685ff444442a41a68c60537b27016a26bb18f2ed195e430f129888913e9254e6  .github/fixtures/sdk7-source-overlay/source-part2.json
-          8357f7999994949ddcaba78e13251af2fb6421078b2b5b68e92bf393b834f930  .github/fixtures/sdk7-source-overlay/source-part3.json
+          77c621d2690deb79cb769f644d194be8befcb9bcb27ab1fac7a65291a071c86d  .github/fixtures/sdk7-source-overlay/source-part3.json
           a065d5246066d8cb16c7dd3eae4b1b16a65da8315f6cd6e4142d25806c22e362  .github/fixtures/sdk7-source-overlay/source-part4.json
           e6af6a5855bc8ca3671d3e3f63f5ed6f64aa9f13a4b87e239ca2dd33be7426e0  .github/fixtures/sdk7-source-overlay/source-part5.json
-          f5feaefbbf8b178606e3c66ff3e0ef4f0163fb12fa9aed266ae92e52ff3b1d8c  .github/fixtures/sdk7-source-overlay/manifest.json
+          255d5c0b742051d0e355a35b18c86858170fb184ebe0addfc60e8d046e9e10b9  .github/fixtures/sdk7-source-overlay/manifest.json
           40b6c297d6053bae68d54b2daa446e92b8106cd9f6f30c1c3e753cf3519d6a18  .github/fixtures/sdk7-source-overlay/apply_overlay.py
           796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a  .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml
           1b1df53bc5a91ff22db334f4e0354679465e2db607b0569ccd4d5600696d432c  .github/fixtures/sdk7-db-probe/actor-db.test.mjs
@@ -226,7 +223,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/agent-sdk7-stage5-soul-ci-proof"
           mkdir -m 700 "$out"
-          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"f5feaefbbf8b178606e3c66ff3e0ef4f0163fb12fa9aed266ae92e52ff3b1d8c","candidate_lock_sha256":"796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"disposable_postgres_actor_link_tests":true,"soul_write_boundary_http_tool_db_test":true,"production_database_calls":false,"real_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
+          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"255d5c0b742051d0e355a35b18c86858170fb184ebe0addfc60e8d046e9e10b9","candidate_lock_sha256":"796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"disposable_postgres_actor_link_tests":true,"soul_write_boundary_http_tool_db_test":true,"production_database_calls":false,"real_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
           (cd "$out" && sha256sum source-ci-proof.json > SHA256SUMS)
 
       - name: Retain source QA proof only
