@@ -32,6 +32,15 @@ registerHooks({
         if (file.endsWith('.ts') && existsSync(file)) return { url: pathToFileURL(file).href, shortCircuit: true };
       }
     }
+    // Synthetic cookie seam only for the exact production auth module. The JWT,
+    // live actor lookup and HTTP handler remain real; no Next request context/server.
+    if (parent === join(srcRoot, 'lib/auth/index.ts') && specifier === 'next/headers') {
+      const source = `export async function cookies() { return { get(name) {
+        const value = globalThis[Symbol.for('agent.synthetic-soul-cookie')];
+        return name === 'agent_session' && typeof value === 'string' ? {value} : undefined;
+      } }; }`;
+      return { url: 'data:text/javascript,' + encodeURIComponent(source), shortCircuit: true };
+    }
     if (parent.startsWith(srcRoot) && specifier === 'next/server') {
       return nextResolve('next/server.js', context);
     }
@@ -351,5 +360,93 @@ test('authorized synthetic cron tick stays paused and changes no job rows, no ou
     assert.deepEqual([body.success,body.status,body.processed,body.completionVerified],[false,'paused',0,false]);
   } finally { delete process.env.CRON_SECRET; }
   assert.deepEqual([...(await admin`select * from cron_jobs order by id`)], [...before]);
+  assert.equal(fetchAttempts,0);
+});
+
+test('Soul write boundary is shared by actual HTTP, SDK tool and database; legacy data and actor checks remain', async () => {
+  const { MAX_SOUL_UTF16_UNITS, isWritableSoulText } =
+    await import(pathToFileURL(join(srcRoot,'lib/ai/prompts.ts')));
+  const { signSessionToken } = await import(pathToFileURL(join(srcRoot,'lib/auth/index.ts')));
+  const { getLocalTools } = await import(pathToFileURL(join(srcRoot,'lib/ai/local-tools.ts')));
+  const soulRoute = await import(pathToFileURL(join(srcRoot,'app/api/agent/soul/route.ts')));
+  const actor = await create('soul-new-write-boundary');
+  const exactBmp = 'أ'.repeat(4000);
+  const exactEmoji = '😀'.repeat(2000);
+  const oversized = exactEmoji + 'a';
+  const cookieKey = Symbol.for('agent.synthetic-soul-cookie');
+  assert.equal(MAX_SOUL_UTF16_UNITS,4000);
+  assert.equal(exactBmp.length,4000);
+  assert.equal(exactEmoji.length,4000);
+  assert.equal(oversized.length,4001);
+  assert.equal(isWritableSoulText(exactBmp),true);
+  assert.equal(isWritableSoulText(exactEmoji),true);
+  assert.equal(isWritableSoulText(oversized),false);
+  assert.equal(isWritableSoulText('a'.repeat(4001)),false);
+  assert.equal(isWritableSoulText(null),false);
+
+  const tool = getLocalTools(actor).setSoul;
+  assert.equal(tool.inputSchema.safeParse({soul:exactBmp}).success,true);
+  assert.equal(tool.inputSchema.safeParse({soul:exactEmoji}).success,true);
+  assert.equal(tool.inputSchema.safeParse({soul:oversized}).success,false);
+  assert.equal(tool.inputSchema.safeParse({soul:null}).success,false);
+
+  const post = soul => soulRoute.POST(new Request('http://127.0.0.1/api/agent/soul',{
+    method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({soul}),
+  }));
+  assert.equal(process.env.AUTH_SECRET,undefined);
+  assert.equal(globalThis[cookieKey],undefined);
+  try {
+    process.env.AUTH_SECRET = randomUUID()+randomUUID();
+    globalThis[cookieKey] = await signSessionToken({
+      ...actor,name:'Synthetic actor',email:'soul@example.invalid',role:'user',
+    });
+    // Existing oversized values are returned byte-for-byte and not silently truncated.
+    await admin`update users set soul=${oversized} where id=${actor.id}`;
+    assert.equal(await queries.getUserSoul(actor),oversized);
+    let response = await soulRoute.GET();
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).soul,oversized);
+
+    assert.equal((await post('a'.repeat(4001))).status,400);
+    assert.equal((await post(oversized)).status,400);
+    assert.equal((await post(null)).status,400);
+    assert.equal((await soulRoute.POST(new Request('http://127.0.0.1/api/agent/soul',{
+      method:'POST',body:'{',
+    }))).status,400);
+    assert.equal(await queries.updateUserSoul(actor,oversized),false);
+    // Deliberately bypass the SDK input schema with a direct execute call.
+    assert.equal((await tool.execute({soul:oversized},{})).success,false);
+    assert.equal((await usersById(actor.id)).soul,oversized);
+
+    response = await post(exactBmp);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).success,true);
+    assert.equal((await usersById(actor.id)).soul,exactBmp);
+    assert.equal((await tool.execute({soul:exactEmoji},{})).success,true);
+    assert.equal((await usersById(actor.id)).soul,exactEmoji);
+    assert.equal((await post(oversized)).status,400);
+    assert.equal((await usersById(actor.id)).soul,exactEmoji);
+
+    response = await soulRoute.DELETE();
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).success,true);
+    assert.equal((await usersById(actor.id)).soul,null);
+
+    assert.equal(await queries.updateUserSoul(actor,'preserve'),true);
+    await assert.rejects(queries.updateUserSoul({...actor,type:'guest'},exactBmp));
+    await assert.rejects(queries.updateUserSoul({...actor,type:'guest'},oversized));
+    await assert.rejects(queries.updateUserSoul({id:'missing-soul-actor',type:'regular'},exactBmp));
+    assert.equal(await queries.getUserById('missing-soul-actor'),null);
+    await admin`update users set type='guest' where id=${actor.id}`;
+    assert.equal((await post(exactBmp)).status,401);
+    assert.equal((await post(oversized)).status,401);
+    await assert.rejects(queries.updateUserSoul(actor,exactBmp));
+    await assert.rejects(queries.updateUserSoul(actor,oversized));
+    assert.equal((await tool.execute({soul:exactBmp},{})).success,false);
+    assert.equal((await usersById(actor.id)).soul,'preserve');
+  } finally {
+    delete globalThis[cookieKey];
+    delete process.env.AUTH_SECRET;
+  }
   assert.equal(fetchAttempts,0);
 });
