@@ -10,7 +10,7 @@ BASE = "0ece30d11fd77faa4e0110e2ccfd101f6f60a630"
 TREE = "e1fff05a67162b8c580ecafb82e29d5ce8a7127a"
 MAX_FILE = 2 * 1024 * 1024
 EXPECTED_PARTS = [f"source-part{i}.json" for i in range(1, 6)]
-LOCK_SHA = "796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a"
+LOCK_SHA = "73437ed6d3bf830627fa5938fee01a285904a50106b1c0f935f16d2ee2a904df"
 
 
 def need(ok, message):

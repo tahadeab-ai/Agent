@@ -1,6 +1,8 @@
-name: Agent SDK7 stage 6 Drizzle loader qualification (isolated)
+name: Agent SDK7 stage 7 qualified lock adoption CI (isolated)
 
-# Inert fixture only. No app source, root lock, deployment or DB migration changes.
+# Test fixture only: root app, package, lock and deployment rules are unchanged.
+# Adopt only the independently verified Stage 6 package override and canonical lock.
+# No PR or deploy trigger, production database or migration.
 on:
   push:
     branches: [test/agent-sdk7-lock-fixture]
@@ -9,53 +11,55 @@ permissions:
   contents: read
 
 concurrency:
-  group: agent-sdk7-lock-stage6-${{ github.ref }}
+  group: agent-sdk7-source-overlay-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  qualify-loader-removal:
+  source-overlay:
     if: github.repository == 'tahadeab-ai/Agent' && github.ref == 'refs/heads/test/agent-sdk7-lock-fixture' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       CI: 'true'
-      BASE: 558b1a254107ec9bee7a4512fed9176b5d9a7e7b
+      BASE: 58f71fdc048e40ac097e442e1f3700f35e566e07
       PR17: 0ece30d11fd77faa4e0110e2ccfd101f6f60a630
     steps:
-      - name: Checkout exact isolated qualification
+      - name: Checkout exact isolated stage 7 lock adoption
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 9
+          fetch-depth: 10
 
-      - name: Verify exact parent, paths and inputs
+      - name: Verify parent, changed paths, source tree and all fixture hashes
         shell: bash
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain --untracked-files=all)"
           test ! -e node_modules && test ! -L node_modules
           [[ "$(git rev-list --parents -n 1 HEAD)" == "$(git rev-parse HEAD) $BASE" ]]
-          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-esbuild-probe/package.candidate.json .github/fixtures/sdk7-esbuild-probe/run_cli.sh .github/fixtures/sdk7-esbuild-probe/verify_prune.py .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
-          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = f7036c3a690ba124b95e14c2f4491a87a81b6745
+          [[ "$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)" == "$(printf '%s\n' .github/fixtures/sdk7-source-overlay/apply_overlay.py .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml .github/fixtures/sdk7-source-overlay/manifest.json .github/fixtures/sdk7-source-overlay/source-part1.json .github/workflows/agent-sdk7-lock-probe.yml | LC_ALL=C sort)" ]]
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/manifest.json")" = e2025856211afc32e5a247ae015dfb032382e221
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/source-part1.json")" = 206ce3ec3e8dbfcc93a18f4e169301eddc4d135b
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml")" = 80c0fa16e6103dba2d427fa7a6a7d63f7d49516b
+          test "$(git rev-parse "$BASE:.github/fixtures/sdk7-source-overlay/apply_overlay.py")" = d9dca1a1fd3e9d118bed72357b58bd9886dc44f0
+          test "$(git rev-parse "$BASE:.github/workflows/agent-sdk7-lock-probe.yml")" = b177db02c2da76dc2d1e34f7ca981a8832550053
           test "$(git rev-parse "$PR17^{tree}")" = e1fff05a67162b8c580ecafb82e29d5ce8a7127a
-          test "$(git rev-parse "$PR17:src/lib/db/schema.ts")" = 4bd71bafb9448a37b22f2b721b58aafbab220dc2
-          test "$(git rev-parse "$PR17:drizzle/0000_wakeful_famine.sql")" = 01f1e5f93afc1a5b3af18ed04248f582a78c1680
-          test "$(git rev-parse "$PR17:drizzle/meta/0000_snapshot.json")" = 47a531a29aaf9a53914ebf3670cd5ab975e8b45a
-          test "$(git rev-parse "$PR17:drizzle/meta/_journal.json")" = 561e39c48ea191ead8710f9b16c90096c7bcfba8
           sha256sum -c <<'HASHES'
           96e27a09c3fb66896a18a11438b868fa2f354d81c10b8222411f4757a3ce9e1f  package.json
           202992d9a4b9169f953d9d993a744d1f5957a04a9a6d1c8cd972068b012d2de1  pnpm-lock.yaml
           9a6e5ce16b38cc0917551d91879cc8d439c46c13846198c369c6fade6c8a04d8  .npmrc
           6f096f437a72ffe947829a23631ecb9992533a8b307f4978e4ebfa27b2318be6  pnpm-workspace.yaml
           bd37172d0c9a4f394f5ac20aa7049be84326c788cc8d025d81d6ac0b9fc3948d  .github/workflows/ci.yml
-          b16f1564e5e9c5c3ae8433c8d83f08c52220d2fe26bab9fc05ebc7a221b7d70e  .github/fixtures/sdk7-lock/verify_lock.py
-          8f2944be619898b6e2b7be09dec6b6d42dfb10fc5784c0e58c35338dacb3fa35  .github/fixtures/sdk7-lock-stage2/verify_prune.py
-          fb10fa0a9ef43aea5f7c7222c9c724700d77b1a9fddbc8a454bb3218898f3f51  .github/fixtures/sdk7-source-overlay/source-part1.json
-          255d5c0b742051d0e355a35b18c86858170fb184ebe0addfc60e8d046e9e10b9  .github/fixtures/sdk7-source-overlay/manifest.json
-          796b5568ab80e748f99bf8a22f7041cbf6938e4bfa0f829dd3eccce28174df9a  .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml
-          5c0c4ca71529dac9d6fd65de3b50a6d3798f7e2d70645bfac67d0816de166d42  .github/fixtures/sdk7-esbuild-probe/package.candidate.json
-          d8018ade1caeb9f1b549b1fe35024bb6ae433149f5196a2c1fa2662641fd68b4  .github/fixtures/sdk7-esbuild-probe/verify_prune.py
-          b11d67772d3970c6aae77631cc254ce27523c7a9d8766419fdf23b454b54ffa1  .github/fixtures/sdk7-esbuild-probe/run_cli.sh
+          74b539b63e090ad84a832488ea50ebe5b31eae7cb41ee80d325072628afe5538  .github/fixtures/sdk7-source-overlay/source-part1.json
+          685ff444442a41a68c60537b27016a26bb18f2ed195e430f129888913e9254e6  .github/fixtures/sdk7-source-overlay/source-part2.json
+          77c621d2690deb79cb769f644d194be8befcb9bcb27ab1fac7a65291a071c86d  .github/fixtures/sdk7-source-overlay/source-part3.json
+          a065d5246066d8cb16c7dd3eae4b1b16a65da8315f6cd6e4142d25806c22e362  .github/fixtures/sdk7-source-overlay/source-part4.json
+          e6af6a5855bc8ca3671d3e3f63f5ed6f64aa9f13a4b87e239ca2dd33be7426e0  .github/fixtures/sdk7-source-overlay/source-part5.json
+          546c16d4e6998577ae9adad60e7476edf4c752f766e9395c06c79c372668560f  .github/fixtures/sdk7-source-overlay/manifest.json
+          662394e31ef52c695210e124f39b5c96f4048e35a44cebe5f9755c742a936644  .github/fixtures/sdk7-source-overlay/apply_overlay.py
+          73437ed6d3bf830627fa5938fee01a285904a50106b1c0f935f16d2ee2a904df  .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml
+          1b1df53bc5a91ff22db334f4e0354679465e2db607b0569ccd4d5600696d432c  .github/fixtures/sdk7-db-probe/actor-db.test.mjs
+          74ba726b0f111d4ec3ea8dba6207212be354b436dcca9ad65f1023a20fa2a72e  .github/fixtures/sdk7-db-probe/run.sh
           HASHES
           test "$(git hash-object .github/workflows/security.yml)" = 6e94a868175ecee84e18cc0909bd19d5085f2ee4
 
@@ -72,46 +76,32 @@ jobs:
           run_install: false
           cache: false
 
-      - name: Set up Python for strict lock comparison
+      - name: Set up Python for exact source overlay checks (stdlib only)
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: '3.12'
           architecture: x64
 
-      - name: Install only the previous hash-locked verifier dependency
+      - name: Extract exact PR17 base and apply the verified 29-path overlay
+        id: overlay
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' 'PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc' > "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
-          python -m pip install --isolated --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r "$RUNNER_TEMP/agent-lock-verifier-requirements.txt"
-          python -IB -c 'import yaml; assert yaml.__version__ == "6.0.3"'
-
-      - name: Prepare source-free qualification directory
-        shell: bash
-        run: |
-          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/agent-sdk7-source-ci.XXXXXX")"
+          mkdir -m 700 "$work/project" "$work/fetch" "$work/home" "$work/store" "$work/metadata"
+          printf 'LOCK_WORK=%s\nOFFLINE_HOME=%s\n' "$work" "$work/home" >> "$GITHUB_ENV"
+          git archive --format=tar "$PR17" | tar -xf - -C "$work/project"
+          python -IB .github/fixtures/sdk7-source-overlay/apply_overlay.py \
+            --checkout "$GITHUB_WORKSPACE" --project "$work/project" --mode apply
+          test ! -e "$work/project/node_modules" && test ! -L "$work/project/node_modules"
           test "$(node --version)" = 'v24.24.0'
           test "$(pnpm --version)" = '10.24.0'
-          work="$(mktemp -d "$RUNNER_TEMP/agent-sdk7-stage6.XXXXXX")"
-          mkdir -m 700 "$work/home" "$work/project" "$work/store" "$work/metadata" "$work/proof"
-          printf 'LOCK_WORK=%s\nOFFLINE_HOME=%s\n' "$work" "$work/home" >> "$GITHUB_ENV"
-          python -IB - "$work" <<'PY'
-          import json,sys
-          from pathlib import Path
-          payload=json.loads(Path(".github/fixtures/sdk7-source-overlay/source-part1.json").read_text())
-          rows=[f["content"] for f in payload["files"] if f["path"]=="package.json"]
-          assert len(rows)==1
-          with (Path(sys.argv[1])/"old-package.json").open("xb") as out:
-              out.write(rows[0].encode("utf-8"))
-          PY
-          printf '%s  %s\n' 3ab75287d648f979d2fcc4214b672aec5930b9b692ead15edfbb5346a619fa15 "$work/old-package.json" | sha256sum -c -
-          cp .npmrc pnpm-workspace.yaml "$work/project/"
-          cp .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml "$work/project/pnpm-lock.yaml"
-          cp .github/fixtures/sdk7-esbuild-probe/package.candidate.json "$work/project/package.json"
-          cd "$work/project"
-          test ! -e src && test ! -e node_modules && test ! -L node_modules
+          printf '%s  %s\n' 5c0c4ca71529dac9d6fd65de3b50a6d3798f7e2d70645bfac67d0816de166d42 "$work/project/package.json" | sha256sum -c -
+          printf '%s  %s\n' 73437ed6d3bf830627fa5938fee01a285904a50106b1c0f935f16d2ee2a904df "$work/project/pnpm-lock.yaml" | sha256sum -c -
+          cmp "$work/project/package.json" .github/fixtures/sdk7-esbuild-probe/package.candidate.json
 
-      - name: Establish and prove offline execution before dependency operations
+      - name: Establish and prove network isolation before package fetch
+        id: offline
         shell: bash
         run: |
           set -euo pipefail
@@ -150,97 +140,110 @@ jobs:
           chmod 0700 "$LOCK_WORK/offline"
           "$LOCK_WORK/offline" bash -euc 'test "$(id -u)" != 0; test "$(node --version)" = v24.24.0; test "$(pnpm --version)" = 10.24.0; test -z "${GITHUB_TOKEN:-}${DATABASE_URL:-}${OPENAI_API_KEY:-}${ANTHROPIC_API_KEY:-}${COMPOSIO_API_KEY:-}${TELEGRAM_BOT_TOKEN:-}${AUTH_SECRET:-}${POSTGRES_URL:-}${AI_GATEWAY_API_KEY:-}${CRON_SECRET:-}${TELEGRAM_WEBHOOK_SECRET:-}"'
 
-      - name: Generate canonical candidate lock only (source-free, no scripts)
+      - name: Fetch locked registry packages only in a source-free disposable directory
+        id: fetch
         shell: bash
         run: |
           set -euo pipefail
-          cd "$LOCK_WORK/project"
+          cp "$LOCK_WORK/project/package.json" "$LOCK_WORK/project/pnpm-lock.yaml" \
+             "$LOCK_WORK/project/.npmrc" "$LOCK_WORK/project/pnpm-workspace.yaml" "$LOCK_WORK/fetch/"
+          cd "$LOCK_WORK/fetch"
           test ! -e src && test ! -e node_modules && test ! -L node_modules
-          env -i HOME="$LOCK_WORK/home" PATH="$PATH" CI=true pnpm install --lockfile-only --no-frozen-lockfile \
-            --strict-peer-dependencies --ignore-scripts --prefer-offline --fetch-retries=1 --fetch-timeout=30000 \
-            --network-concurrency=8 --reporter=append-only --registry=https://registry.npmjs.org \
-            --store-dir "$LOCK_WORK/store" --cache-dir "$LOCK_WORK/metadata"
-          test -s pnpm-lock.yaml
-          test ! -e node_modules && test ! -L node_modules
-
-      - name: Prove exclusive closure and exact retained metadata
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -IB .github/fixtures/sdk7-esbuild-probe/verify_prune.py \
-            --old-package "$LOCK_WORK/old-package.json" --new-package "$LOCK_WORK/project/package.json" \
-            --old-lock .github/fixtures/sdk7-source-overlay/candidate.pnpm-lock.yaml \
-            --generated-lock "$LOCK_WORK/project/pnpm-lock.yaml" --out "$LOCK_WORK/proof"
-          cp "$LOCK_WORK/proof/pnpm-lock.yaml" "$LOCK_WORK/project/pnpm-lock.yaml"
-
-      - name: Fetch only exact retained registry packages in source-free directory
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$LOCK_WORK/project"
-          test ! -e src && test ! -e node_modules && test ! -L node_modules
-          sha256sum package.json pnpm-lock.yaml > "$LOCK_WORK/candidate.sha256"
-          env -i HOME="$LOCK_WORK/home" PATH="$PATH" CI=true pnpm fetch --frozen-lockfile --ignore-scripts \
-            --registry=https://registry.npmjs.org --fetch-retries=1 --fetch-timeout=30000 \
+          sha256sum pnpm-lock.yaml > "$LOCK_WORK/fetch-lock.sha256"
+          env -i HOME="$LOCK_WORK/home" PATH="$PATH" CI=true pnpm fetch --frozen-lockfile \
+            --ignore-scripts --registry=https://registry.npmjs.org --fetch-retries=1 --fetch-timeout=30000 \
             --network-concurrency=8 --reporter=append-only --store-dir "$LOCK_WORK/store" \
             --cache-dir "$LOCK_WORK/metadata"
-          sha256sum -c "$LOCK_WORK/candidate.sha256"
+          sha256sum -c "$LOCK_WORK/fetch-lock.sha256"
 
-      - name: Install candidate offline frozen strict peer without scripts
+      - name: Install exact dependencies offline without package scripts
+        id: install
         shell: bash
         run: |
           set -euo pipefail
           cd "$LOCK_WORK/project"
+          sha256sum pnpm-lock.yaml > "$LOCK_WORK/install-lock.sha256"
           "$LOCK_WORK/offline" pnpm install --offline --frozen-lockfile --strict-peer-dependencies --ignore-scripts \
             --registry=https://registry.npmjs.org --reporter=append-only \
             --store-dir "$LOCK_WORK/store" --cache-dir "$LOCK_WORK/metadata"
-          sha256sum -c "$LOCK_WORK/candidate.sha256"
-          cmp pnpm-lock.yaml "$LOCK_WORK/proof/pnpm-lock.yaml"
+          sha256sum -c "$LOCK_WORK/install-lock.sha256"
           test -d node_modules && test ! -L node_modules
+          test -d node_modules/.pnpm && test ! -L node_modules/.pnpm
+          test ! -e node_modules/.pnpm/@esbuild-kit+esm-loader@2.6.5
+          legacy="$(find node_modules/.pnpm -mindepth 1 -maxdepth 1 \( -name '@esbuild-kit+esm-loader@*' -o -name '@esbuild-kit+core-utils@*' -o -name 'esbuild@0.18.20*' \) -print -quit)"
+          test -z "$legacy"
 
-      - name: Prepare fresh no-DB schema fixture from exact declared schema and history
+      - name: ESLint in isolated network namespace
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" pnpm run lint
+
+      - name: Generate Next.js types and TypeScript check (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" bash -euc 'pnpm exec next typegen && pnpm exec tsc --noEmit'
+
+      - name: Run original Node security regression tests (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" node --test tests/security.test.mjs
+
+      - name: Run actual SDK contract Node tests (offline)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" node --test tests/sdk-contract.test.mjs
+
+      - name: Production build without outbound network
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          cd "$LOCK_WORK/project"
+          "$LOCK_WORK/offline" pnpm run build
+
+      - name: Real PostgreSQL actor and link contract (fresh loopback cluster only)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' && steps.install.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          dir="$LOCK_WORK/project/.fixture-cli"
-          test ! -e "$dir" && test ! -L "$dir"
-          mkdir -m 700 -p "$dir/drizzle/meta"
-          git show "$PR17:src/lib/db/schema.ts" > "$dir/schema.ts"
-          git show "$PR17:drizzle/0000_wakeful_famine.sql" > "$dir/drizzle/0000_wakeful_famine.sql"
-          git show "$PR17:drizzle/meta/0000_snapshot.json" > "$dir/drizzle/meta/0000_snapshot.json"
-          git show "$PR17:drizzle/meta/_journal.json" > "$dir/drizzle/meta/_journal.json"
-          test "$(git hash-object "$dir/schema.ts")" = 4bd71bafb9448a37b22f2b721b58aafbab220dc2
-          test "$(git hash-object "$dir/drizzle/0000_wakeful_famine.sql")" = 01f1e5f93afc1a5b3af18ed04248f582a78c1680
-          test "$(git hash-object "$dir/drizzle/meta/0000_snapshot.json")" = 47a531a29aaf9a53914ebf3670cd5ab975e8b45a
-          test "$(git hash-object "$dir/drizzle/meta/_journal.json")" = 561e39c48ea191ead8710f9b16c90096c7bcfba8
+          "$LOCK_WORK/offline" bash "$GITHUB_WORKSPACE/.github/fixtures/sdk7-db-probe/run.sh" "$LOCK_WORK/project" "$GITHUB_WORKSPACE/.github/fixtures/sdk7-db-probe/actor-db.test.mjs"
 
-      - name: Verify archive runtime bytes and actual offline CLI no-change behavior
+      - name: Verify exact source and original checkout after the checks
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          "$LOCK_WORK/offline" bash "$GITHUB_WORKSPACE/.github/fixtures/sdk7-esbuild-probe/run_cli.sh" "$LOCK_WORK/project" "$LOCK_WORK/proof"
-          (cd "$LOCK_WORK/project" && sha256sum -c "$LOCK_WORK/candidate.sha256")
-          (cd "$LOCK_WORK/proof" && sha256sum cli-proof.json >> SHA256SUMS && sha256sum -c SHA256SUMS)
-
-      - name: Verify original repository remained unchanged
-        shell: bash
-        run: |
-          set -euo pipefail
+          python -IB .github/fixtures/sdk7-source-overlay/apply_overlay.py \
+            --checkout "$GITHUB_WORKSPACE" --project "$LOCK_WORK/project" --mode verify
           test ! -e node_modules && test ! -L node_modules
           git diff --exit-code -- .
           test -z "$(git status --porcelain --untracked-files=all)"
 
-      - name: Retain bounded qualification, never deploy
+      - name: Produce bounded source QA proof (not a deployment)
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/agent-sdk7-stage7-lock-adoption-ci-proof"
+          mkdir -m 700 "$out"
+          printf '%s\n' '{"scope":"isolated PR17 source overlay; no deployment or merge approval","source_manifest_sha256":"546c16d4e6998577ae9adad60e7476edf4c752f766e9395c06c79c372668560f","candidate_lock_sha256":"73437ed6d3bf830627fa5938fee01a285904a50106b1c0f935f16d2ee2a904df","node":"24.24.0","pnpm":"10.24.0","registry_fetch_only_network":true,"frozen_strict_offline_install_no_scripts":true,"lint":true,"typegen_and_tsc":true,"original_node_security_tests":true,"sdk_contract_node_tests":true,"production_build":true,"source_and_checkout_hashes_unchanged":true,"disposable_postgres_actor_link_tests":true,"soul_write_boundary_http_tool_db_test":true,"qualified_lock_adopted":true,"removed_loader_absent":true,"prior_cli_qualification_run":52967390234,"prior_cli_qualification_artifact":18331495199,"production_database_calls":false,"real_telegram_provider_calls":false,"not_merge_approval":true}' > "$out/source-ci-proof.json"
+          (cd "$out" && sha256sum source-ci-proof.json > SHA256SUMS)
+
+      - name: Retain source QA proof only
         if: success()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: agent-sdk7-stage6-drizzle-qualification
+          name: agent-sdk7-stage7-lock-adoption-ci-proof
           path: |
-            ${{ env.LOCK_WORK }}/proof/pnpm-lock.yaml
-            ${{ env.LOCK_WORK }}/proof/lock-review.json
-            ${{ env.LOCK_WORK }}/proof/lock-diff.txt
-            ${{ env.LOCK_WORK }}/proof/cli-proof.json
-            ${{ env.LOCK_WORK }}/proof/SHA256SUMS
+            ${{ runner.temp }}/agent-sdk7-stage7-lock-adoption-ci-proof/source-ci-proof.json
+            ${{ runner.temp }}/agent-sdk7-stage7-lock-adoption-ci-proof/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
           include-hidden-files: false
