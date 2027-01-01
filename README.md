@@ -88,3 +88,16 @@ flowchart TD
     ChatRoute --> DB[(Neon Postgres DB: Users, Soul, Telegram, CronJobs)]
     TGRoute --> DB
     CronRoute --> DB
+
+## Example Tool-Calling Flow
+
+```text
+User Request -> /api/chat (Next.js)
+  -> Vercel AI SDK selects Composio tool
+  -> External action executed (user-scoped session)
+  -> Result grounded in Supermemory context -> Response streamed to Web / Telegram
+```
+
+---
+
+**Author:** Taha Dhiab (`tahadeab60@gmail.com`) · [GitHub](https://github.com/tahadeab-ai) · [Hugging Face](https://huggingface.co/tahadhiab) · [LinkedIn](https://www.linkedin.com/in/taha-dhiab)
